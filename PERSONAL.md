@@ -43,6 +43,7 @@ I want to read code like an essay: names and control flow should carry the narra
 - Test steps you hand me use the words I see on screen, not the code's names: "a recording's tile on Home", not "card"; "selects", not "picks"; "the big panel at the top", not "hero". Say where a system setting lives (e.g. System Settings > Accessibility > Display > Reduce motion) and mark steps only a VoiceOver or accessibility user needs as optional
 - Talk plainly, like a senior engineer briefing another. Say what actually happens ("returns unchanged", "does nothing") instead of jargon shortcuts, odd labels ("wart"), flowery phrasing ("conscious goodbye") or editorialising. This includes PR bodies and template fields: write whole sentences a person would say, never clipped labels or command names standing in for an explanation ("Blast Radius: workers", "`report done` now refuses without `--test`")
 - Before writing docs, READMEs or anything I'll publish, read `~/.dotfiles/VOICE.md`
+- When explaining how something works, start with what I do and see as a user, told as a scenario. Leave file names, functions and code paths out until I ask to go deeper
 - Write text I'll ship (docs, skills, prompts) the way a colleague would say it out loud. Slogan-style openers like "Match depth to stakes" read as AI-written; state the instruction plainly instead
 - When what you produce ends up close to what I already had, say so first and list only the differences. Don't present a near-copy of my own work as a new design, and own it when your earlier advice led us in a circle
 
