@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Prints Claude plan usage for the status line, from the endpoint /usage reads (undocumented)
+#
+#   claude-usage            the status line segment, from a cache refreshed every 5 minutes
+#   claude-usage --raw      fetch now and print the whole response, to check its fields
+set -uo pipefail
+
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/claude-usage.json"
+max_age=300
+
+fetch() {
+	local token
+	token="$(security find-generic-password -s "Claude Code-credentials" -w 2>/dev/null | jq -r '.claudeAiOauth.accessToken // empty')"
+	[ -n "$token" ] || return 1
+	curl -sSf -m 10 https://api.anthropic.com/api/oauth/usage \
+		-H "Authorization: Bearer $token" \
+		-H "anthropic-beta: oauth-2025-04-20"
+}
+
+refresh() {
+	local tmp="$cache.$$"
+	if fetch >"$tmp" && jq -e . "$tmp" >/dev/null 2>&1; then
+		mv "$tmp" "$cache"
+	else
+		rm -f "$tmp"
+	fi
+}
+
+if [ "${1:-}" = "--raw" ]; then
+	fetch | jq .
+	exit
+fi
+
+mkdir -p "$(dirname "$cache")"
+age=$(($(date +%s) - $(stat -f %m "$cache" 2>/dev/null || echo 0)))
+if [ "$age" -ge "$max_age" ]; then
+	# touch first so a failing endpoint is retried every 5 minutes, not on every status line redraw
+	touch "$cache"
+	# In the background, so a slow request can't freeze the status line
+	(refresh &) >/dev/null 2>&1
+fi
+
+[ -s "$cache" ] || exit 0
+jq -r '
+	if .extra_usage.is_enabled == true and .extra_usage.utilization != null then
+		"Usage \(.extra_usage.utilization | round)%"
+	else
+		[
+			(.five_hour.utilization // empty | "5h \(round)%"),
+			(.seven_day.utilization // empty | "7d \(round)%")
+		] | if length > 0 then "Usage " + join(" · ") else empty end
+	end
+' "$cache" 2>/dev/null

@@ -99,7 +99,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "jq -r '(.context_window.total_input_tokens // 0) as $t | (if $t >= 1000 then \"\\(($t / 100 | floor) / 10)k\" else \"\\($t)\" end) as $n | \"\\u001b[1;38;2;245;195;68m\\($n)\\u001b[0m (\\(.context_window.used_percentage // 0 | round)%) · \\(.model.display_name)\\(if .effort.level then \" (\\(.effort.level))\" else \"\" end)\"'"
+    "command": "jq -j '(.context_window.total_input_tokens // 0) as $t | (if $t >= 1000 then \"\\(($t / 100 | floor) / 10)k\" else \"\\($t)\" end) as $n | \"\\u001b[1;38;2;245;195;68m\\($n)\\u001b[0m (\\(.context_window.used_percentage // 0 | round)%) · \\(.model.display_name)\\(if .effort.level then \" (\\(.effort.level))\" else \"\" end)\"'; u=$(~/.dotfiles/bin/claude-usage); [ -z \"$u\" ] || printf ' · %s' \"$u\""
   },
   "enabledPlugins": {
     "agent-skills@addy-agent-skills": false,
@@ -132,6 +132,12 @@
         "repo": "n8n-io/skills"
       },
       "autoUpdate": true
+    },
+    "joshthomas-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "joshuadavidthomas/agent-skills"
+      }
     }
   },
   "modelSettings": {
