@@ -6,7 +6,7 @@ export PATH="$HOME/.local/share/mise/shims:/opt/homebrew/bin:$PATH"
 
 _print_help() {
 	cat <<EOF
-Usage: backup <command> <groups...> [options]
+Usage: backup <command> [groups...] [paths...] [options]
 
 Commands
   push      Mac -> cloud. Newer file wins, nothing is deleted
@@ -20,6 +20,11 @@ Groups (at least one)
   --docs        ~/OliDocs, ~/Downloads, ~/Documents
   --git         the .git folders in ~/Code (needs --code)
 
+Paths
+  Any file inside ~/.dotfiles, ~/Code, ~/OliDocs, ~/Downloads or ~/Documents goes
+  to the same place in the cloud as its group would put it. Filters don't apply, so
+  files a group skips can still be backed up one at a time
+
 Options
   --force       push/pull also overwrite files that are newer at the destination
   --progress    show rclone progress
@@ -31,6 +36,8 @@ Examples
   backup push --dotfiles --code
   backup sync --code --git
   backup reset --code
+  backup push ~/Code/n8n/n8n-master/.env
+  backup pull ~/Code/n8n/n8n-master/.env
 EOF
 }
 
@@ -48,6 +55,7 @@ push | pull | sync | reset) shift ;;
 esac
 
 groups=()
+paths=()
 while [ $# -gt 0 ]; do
 	case "$1" in
 	--dotfiles | --code | --docs | --git) groups+=("${1#--}") ;;
@@ -59,26 +67,33 @@ while [ $# -gt 0 ]; do
 		_print_help
 		exit 0
 		;;
-	*)
+	-*)
 		echo "Unknown option: $1" >&2
 		exit 1
+		;;
+	*)
+		path="$1"
+		[[ "$path" == /* ]] || path="$PWD/$path"
+		paths+=("$path")
 		;;
 	esac
 	shift
 done
 
-if [ ${#groups[@]} -eq 0 ]; then
-	echo "No groups given. Pick one or more: --dotfiles --code --docs --git" >&2
+if [ ${#groups[@]} -eq 0 ] && [ ${#paths[@]} -eq 0 ]; then
+	echo "Nothing to back up. Pick one or more of --dotfiles --code --docs --git, or give a file path" >&2
 	exit 1
 fi
 
-CLOUD_GROUPS="$(IFS=,; echo "${groups[*]}")"
+CLOUD_GROUPS="$(IFS=,; echo "${groups[*]-}")"
 
 if [[ ",$CLOUD_GROUPS," == *,git,* && ",$CLOUD_GROUPS," != *,code,* ]]; then
 	echo "--git needs --code: .git folders without their working trees leave repos git can't open" >&2
 	exit 1
 fi
 export CLOUD_GROUPS
+CLOUD_PATHS="$(printf '%s\n' ${paths[@]+"${paths[@]}"})"
+export CLOUD_PATHS
 
 cd "$HOME/.dotfiles"
 exec rake "cloud:$command"

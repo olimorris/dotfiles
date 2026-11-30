@@ -8,7 +8,9 @@
 #   rake cloud:reset    make this Mac match the cloud exactly. Local extras are deleted
 #
 # Env
-#   CLOUD_GROUPS   required, comma separated: dotfiles, code, docs, git
+#   CLOUD_GROUPS   comma separated: dotfiles, code, docs, git
+#   CLOUD_PATHS    newline separated absolute file paths, each copied on its own to where
+#                  its group keeps it. Filters don't apply. Needs this or CLOUD_GROUPS
 #   FORCE=1        push and pull also overwrite files that are newer at the destination
 #   PROGRESS=1     rclone progress output
 #   YES=1          skip the confirmation, for the launch agent
@@ -49,6 +51,8 @@
 #                  paths and arrive pointing at the other machine's home directory
 #   --links        symlinks travel as .rclonelink files. Without it they're skipped, so a
 #                  worktree's link to main/memories never reaches the other Mac
+
+require "shellwords"
 
 module Cloud
   RCLONE = "/opt/homebrew/bin/rclone"
@@ -94,9 +98,12 @@ module Cloud
     groups = ENV["CLOUD_GROUPS"].to_s.split(",").map(&:strip)
     unknown = groups - GROUPS
 
-    raise "Set CLOUD_GROUPS to one or more of: #{GROUPS.join(", ")}" if groups.empty?
+    raise "Set CLOUD_GROUPS to one or more of: #{GROUPS.join(", ")}, or CLOUD_PATHS" if groups.empty? && paths.empty?
     raise "Unknown CLOUD_GROUPS: #{unknown.join(", ")}" if unknown.any?
     raise "git needs code - .git folders without their working trees break the repos" if groups.include?("git") && !groups.include?("code")
+
+    # Fails on a path outside every group before a slow group transfer runs and wastes its minute
+    file_transfers
 
     GROUPS & groups
   end
@@ -115,6 +122,37 @@ module Cloud
     }
 
     groups.flat_map { |group| available[group] }
+  end
+
+  def paths
+    ENV["CLOUD_PATHS"].to_s.split("\n").reject(&:empty?)
+  end
+
+  # Each path takes the remote of the group root it sits under, so a later group pull finds it where it expects
+  def file_transfers
+    roots = transfers(GROUPS - %w[git])
+
+    paths.map do |path|
+      file = resolve(path)
+      root = roots.find { |transfer| file.start_with?("#{resolve(transfer[:local])}/") }
+      raise "#{path} isn't inside #{roots.map { |transfer| transfer[:label] }.join(", ")}, so it has no place in the cloud" unless root
+
+      relative = file.delete_prefix("#{resolve(root[:local])}/")
+      {label: path, local: file, remote: "#{root[:remote]}/#{relative}"}
+    end
+  end
+
+  # Resolves symlinks so ~/.claude/settings.json finds its real home in ~/.dotfiles; a file
+  # that isn't here yet (a pull) resolves through its nearest existing parent
+  def resolve(path)
+    path = File.expand_path(path)
+    return File.realpath(path) if File.exist?(path)
+
+    File.join(resolve(File.dirname(path)), File.basename(path))
+  end
+
+  def rclone_file(from, to, flags = "")
+    " #{RCLONE}#{RCLONE_CONFIG} copyto #{from.shellescape} #{to.shellescape}#{PACING}#{flags} "
   end
 
   def rclone_filters(*names)
@@ -151,7 +189,11 @@ module Cloud
   def reset_warnings(groups)
     puts("~> Checking what the reset would change")
 
-    transfers(groups).filter_map do |transfer|
+    file_warnings = file_transfers.select { |transfer| File.exist?(transfer[:local]) }.map do |transfer|
+      "#{transfer[:label]}: replaced by the cloud copy, even if yours is newer"
+    end
+
+    file_warnings + transfers(groups).filter_map do |transfer|
       output = `#{rclone("sync", transfer[:remote], transfer[:local], transfer, " --delete-before --dry-run --combined - -q")}`
       raise "Couldn't compare #{transfer[:label]} with the cloud" unless $?.success?
 
@@ -190,6 +232,17 @@ module Cloud
       run(rclone("copy", transfer[:local], transfer[:remote], transfer, "#{update_flag}#{progress_flag}")) == false
     end
 
+    file_transfers.each do |transfer|
+      next if File.file?(transfer[:local])
+
+      warn("Skipping #{transfer[:label]}: not a file")
+      failed << transfer
+    end
+
+    failed += file_transfers.select do |transfer|
+      File.file?(transfer[:local]) && run(rclone_file(transfer[:local], transfer[:remote], "#{update_flag}#{progress_flag}")) == false
+    end
+
     raise "Push failed for: #{failed.map { |transfer| transfer[:label] }.join(", ")}" if failed.any?
   end
 
@@ -204,12 +257,20 @@ module Cloud
       run(rclone("copy", transfer[:remote], transfer[:local], transfer, "#{update_flag}#{progress_flag}"), check: true)
     end
 
+    file_transfers.each do |transfer|
+      run(rclone_file(transfer[:remote], transfer[:local], "#{update_flag}#{progress_flag}"), check: true)
+    end
+
     after_restore(groups)
   end
 
   def reset(groups)
     transfers(groups).each do |transfer|
       run(rclone("sync", transfer[:remote], transfer[:local], transfer, " --delete-before#{progress_flag}"), check: true)
+    end
+
+    file_transfers.each do |transfer|
+      run(rclone_file(transfer[:remote], transfer[:local], progress_flag), check: true)
     end
 
     after_restore(groups)
