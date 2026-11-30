@@ -3,6 +3,9 @@
     "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
   },
   "permissions": {
+    "allow": [
+      "mcp__foreman__deliver"
+    ],
     "deny": []
   },
   "model": "opus[1m]",
@@ -71,26 +74,6 @@
             "timeout": 10
           }
         ]
-      },
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "chrome-devtools-axi",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "lavish-axi",
-            "timeout": 10
-          }
-        ]
       }
     ],
     "Stop": [
@@ -120,12 +103,12 @@
   },
   "enabledPlugins": {
     "agent-skills@addy-agent-skills": false,
-    "devrel-skills@n8n-devrel": true,
+    "devrel-skills@n8n-devrel": false,
     "lua-lsp@claude-plugins-official": true,
-    "n8n-skills@n8n-io": true,
+    "n8n-skills@n8n-io": false,
     "postman@claude-plugins-official": false,
     "pyright-lsp@claude-plugins-official": true,
-    "slack@claude-plugins-official": true,
+    "slack@claude-plugins-official": false,
     "swift-lsp@claude-plugins-official": true,
     "cc-plugin-telemetry@builtin": false,
     "telegram@claude-plugins-official": false
