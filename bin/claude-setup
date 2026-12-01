@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+_print_help() {
+	cat <<EOF
+Usage: claude-setup [options]
+
+Installs this repo's skills from its skills-lock.json, for Claude Code and Codex.
+Global skills come from rake install:skills instead.
+
+Options
+  --dry-run     say what would be restored, install nothing
+  -h, --help    show this help
+EOF
+}
+
+dry_run=""
+while [ $# -gt 0 ]; do
+	case "$1" in
+	--dry-run) dry_run=1 ;;
+	-h | --help)
+		_print_help
+		exit 0
+		;;
+	*)
+		echo "Unknown option: $1" >&2
+		exit 1
+		;;
+	esac
+	shift
+done
+
+root="$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)"
+if [ ! -f "$root/skills-lock.json" ]; then
+	echo "No skills-lock.json in ${root/#$HOME/~}. Add project skills with: npx skills add <package>" >&2
+	exit 1
+fi
+
+cd "$root"
+# Claude alone would get its own copy; adding Codex keeps one copy in .agents/skills and links Claude to it
+exec npx -y skills experimental_install -a claude-code codex ${dry_run:+--dry-run}
