@@ -103,7 +103,7 @@
     "agent-skills@addy-agent-skills": false,
     "devrel-skills@n8n-devrel": false,
     "lua-lsp@claude-plugins-official": true,
-    "n8n-skills@n8n-io": false,
+    "n8n-skills@n8n-io": true,
     "postman@claude-plugins-official": false,
     "pyright-lsp@claude-plugins-official": true,
     "slack@claude-plugins-official": false,

@@ -5,7 +5,7 @@ _print_help() {
 	cat <<EOF
 Usage: claude-setup [options]
 
-Installs this repo's skills from its skills-lock.json, for Claude Code and Codex.
+Installs this repo's skills from its skills-lock.json, for Claude Code.
 Global skills come from rake install:skills instead.
 
 Options
@@ -37,5 +37,4 @@ if [ ! -f "$root/skills-lock.json" ]; then
 fi
 
 cd "$root"
-# Claude alone would get its own copy; adding Codex keeps one copy in .agents/skills and links Claude to it
-exec npx -y skills experimental_install -a claude-code codex ${dry_run:+--dry-run}
+exec npx -y skills experimental_install -a claude-code ${dry_run:+--dry-run}
