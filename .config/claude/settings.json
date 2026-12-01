@@ -3,9 +3,7 @@
     "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
   },
   "permissions": {
-    "allow": [
-      "mcp__foreman__deliver"
-    ],
+    "allow": ["mcp__foreman__deliver"],
     "deny": []
   },
   "model": "opus[1m]",
@@ -114,17 +112,12 @@
     "telegram@claude-plugins-official": false
   },
   "extraKnownMarketplaces": {
-    "addy-agent-skills": {
-      "source": {
-        "source": "github",
-        "repo": "addyosmani/agent-skills"
-      }
-    },
     "n8n-devrel": {
       "source": {
         "source": "github",
         "repo": "n8n-io/devrel-skills"
-      }
+      },
+      "autoUpdate": true
     },
     "n8n-io": {
       "source": {
@@ -132,12 +125,6 @@
         "repo": "n8n-io/skills"
       },
       "autoUpdate": true
-    },
-    "joshthomas-agent-skills": {
-      "source": {
-        "source": "github",
-        "repo": "joshuadavidthomas/agent-skills"
-      }
     }
   },
   "modelSettings": {
