@@ -5,19 +5,37 @@ _print_help() {
 	cat <<EOF
 Usage: claude-setup [options]
 
-Installs this repo's skills from its skills-lock.json, for Claude Code.
+Installs this repo's skills for Claude Code:
+  - the ones in its skills-lock.json, with npx skills
+  - in an Xcode or Swift package project, the Xcode-provided skills it already has,
+    re-exported from the selected Xcode so they match its version
+
 Global skills come from rake install:skills instead.
 
 Options
-  --dry-run     say what would be restored, install nothing
-  -h, --help    show this help
+  --xcode <name>  also add this Xcode-provided skill, or "all" for every one (repeatable)
+  --dry-run       say what would change, install nothing
+  -h, --help      show this help
+
+Examples
+  claude-setup
+  claude-setup --xcode swiftui-specialist --xcode xctrace
 EOF
 }
 
 dry_run=""
+wanted=()
 while [ $# -gt 0 ]; do
 	case "$1" in
 	--dry-run) dry_run=1 ;;
+	--xcode)
+		[ $# -ge 2 ] || {
+			echo "--xcode needs a skill name, or all" >&2
+			exit 1
+		}
+		wanted+=("$2")
+		shift
+		;;
 	-h | --help)
 		_print_help
 		exit 0
@@ -31,10 +49,77 @@ while [ $# -gt 0 ]; do
 done
 
 root="$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)"
-if [ ! -f "$root/skills-lock.json" ]; then
-	echo "No skills-lock.json in ${root/#$HOME/~}. Add project skills with: npx skills add <package>" >&2
+cd "$root"
+lock="skills-lock.json"
+skills_dir=".claude/skills"
+
+apple_project=""
+if [ -f Package.swift ] || [ -f project.yml ] || compgen -G "*.xcodeproj" >/dev/null || compgen -G "*.xcworkspace" >/dev/null; then
+	apple_project=1
+fi
+
+if [ ! -f "$lock" ] && [ -z "$apple_project" ]; then
+	echo "Nothing to set up in ${root/#$HOME/~}: no skills-lock.json, and it isn't an Xcode or Swift package project" >&2
 	exit 1
 fi
 
-cd "$root"
-exec npx -y skills experimental_install -a claude-code ${dry_run:+--dry-run}
+if [ -f "$lock" ]; then
+	npx -y skills experimental_install -a claude-code ${dry_run:+--dry-run}
+fi
+
+[ -n "$apple_project" ] || exit 0
+
+if ! xcrun agent skills export --help >/dev/null 2>&1; then
+	echo "Skipping Xcode skills: the selected Xcode has no xcrun agent. Xcode 27 or later adds it" >&2
+	exit 0
+fi
+
+export_dir="$(mktemp -d)"
+trap 'rm -rf "$export_dir"' EXIT
+xcrun agent skills export --output-dir "$export_dir" >/dev/null
+
+offered=()
+for d in "$export_dir"/*/; do offered+=("$(basename "$d")"); done
+
+locked() { [ -f "$lock" ] && jq -e --arg n "$1" '.skills | has($n)' "$lock" >/dev/null; }
+contains() {
+	local needle="$1"
+	shift
+	local item
+	for item in "$@"; do [ "$item" = "$needle" ] && return 0; done
+	return 1
+}
+
+for w in "${wanted[@]+"${wanted[@]}"}"; do
+	[ "$w" = "all" ] || contains "$w" "${offered[@]}" || {
+		echo "Xcode doesn't offer a skill called $w. It offers: ${offered[*]}" >&2
+		exit 1
+	}
+done
+
+echo "Xcode skills from $(xcodebuild -version 2>/dev/null | head -1):"
+missing=()
+for s in "${offered[@]}"; do
+	# A lockfile skill with the same name belongs to npx skills, so Xcode's copy mustn't replace it
+	if locked "$s"; then
+		continue
+	elif [ -d "$skills_dir/$s" ]; then
+		state="refreshed"
+	elif contains all "${wanted[@]+"${wanted[@]}"}" || contains "$s" "${wanted[@]+"${wanted[@]}"}"; then
+		state="added"
+	else
+		missing+=("$s")
+		continue
+	fi
+	echo "  $s: $state"
+	if [ -z "$dry_run" ]; then
+		mkdir -p "$skills_dir"
+		rm -rf "${skills_dir:?}/$s"
+		cp -R "$export_dir/$s" "$skills_dir/$s"
+	fi
+done
+
+if [ ${#missing[@]} -gt 0 ]; then
+	echo "  Not installed: ${missing[*]}"
+	echo "  Add one with: claude-setup --xcode <name>"
+fi

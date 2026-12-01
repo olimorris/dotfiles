@@ -3,7 +3,9 @@
     "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
   },
   "permissions": {
-    "allow": ["mcp__foreman__deliver"],
+    "allow": [
+      "mcp__foreman__deliver"
+    ],
     "deny": []
   },
   "model": "opus[1m]",
@@ -100,7 +102,6 @@
     "command": "jq -j '(.context_window.total_input_tokens // 0) as $t | (if $t >= 1000 then \"\\(($t / 100 | floor) / 10)k\" else \"\\($t)\" end) as $n | \"\\u001b[1;38;2;245;195;68m\\($n)\\u001b[0m (\\(.context_window.used_percentage // 0 | round)%) · \\(.model.display_name)\\(if .effort.level then \" (\\(.effort.level))\" else \"\" end)\"'; u=$(~/.dotfiles/bin/claude-usage); [ -z \"$u\" ] || printf ' · %s' \"$u\""
   },
   "enabledPlugins": {
-    "agent-skills@addy-agent-skills": false,
     "devrel-skills@n8n-devrel": false,
     "lua-lsp@claude-plugins-official": true,
     "n8n-skills@n8n-io": true,
@@ -109,7 +110,8 @@
     "slack@claude-plugins-official": false,
     "swift-lsp@claude-plugins-official": true,
     "cc-plugin-telemetry@builtin": false,
-    "telegram@claude-plugins-official": false
+    "telegram@claude-plugins-official": false,
+    "n8n@n8n": true
   },
   "extraKnownMarketplaces": {
     "n8n-devrel": {
