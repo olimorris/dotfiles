@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Works with the bash 3.2 that ships with macOS: no associative arrays or mapfile.
 set -euo pipefail
 
 _print_help() {
@@ -6,6 +7,7 @@ _print_help() {
 Usage: claude-setup [options]
 
 Installs this repo's skills for Claude Code:
+  - with --profile, the profile's skills that aren't installed yet, with npx skills add
   - the ones in its skills-lock.json, with npx skills
   - in an Xcode or Swift package project, the Xcode-provided skills it already has,
     re-exported from the selected Xcode so they match its version
@@ -13,27 +15,83 @@ Installs this repo's skills for Claude Code:
 Global skills come from rake install:skills instead.
 
 Options
-  --xcode <name>  also add this Xcode-provided skill, or "all" for every one (repeatable)
-  --dry-run       say what would change, install nothing
-  -h, --help      show this help
+  --profile <name>  add a profile's skills: swift or typescript
+  --with <extra>    add a profile's optional skills (repeatable)
+                      swift:      coredata, swiftdata
+                      typescript: cli, claude-plugin, node
+  --private         keep the installed skills and skills-lock.json out of git
+                    (via .git/info/exclude), so they're yours alone
+  --xcode <name>    also add this Xcode-provided skill, or "all" for every one (repeatable)
+  --dry-run         say what would change, install nothing
+  -h, --help        show this help
 
 Examples
   claude-setup
+  claude-setup --profile swift --with coredata --private
+  claude-setup --profile typescript --with cli --with claude-plugin
   claude-setup --xcode swiftui-specialist --xcode xctrace
 EOF
 }
 
+# One skill per line: <repo>|<skill>|<flags>
+#   full-depth  the repo nests its skills, so npx skills must search every folder
+#   manual      runs only when called by name (/skill), never on its own
+_profile_skills() {
+	case "$1" in
+	swift)
+		cat <<'EOF'
+AvdLee/Swift-Concurrency-Agent-Skill|swift-concurrency|
+AvdLee/SwiftUI-Agent-Skill|swiftui-expert-skill|
+AvdLee/Swift-Testing-Agent-Skill|swift-testing-expert|
+Dimillian/Skills|swiftui-performance-audit|
+AvdLee/Xcode-Build-Optimization-Agent-Skill|xcode-build-orchestrator|
+AvdLee/Xcode-Build-Optimization-Agent-Skill|xcode-build-benchmark|
+AvdLee/Xcode-Build-Optimization-Agent-Skill|xcode-build-fixer|
+AvdLee/Xcode-Build-Optimization-Agent-Skill|xcode-compilation-analyzer|
+AvdLee/Xcode-Build-Optimization-Agent-Skill|xcode-project-analyzer|
+AvdLee/Xcode-Build-Optimization-Agent-Skill|spm-build-analysis|
+twostraws/SwiftUI-Agent-Skill|swiftui-pro|manual
+EOF
+		;;
+	swift:coredata) echo "AvdLee/Core-Data-Agent-Skill|core-data-expert|" ;;
+	swift:swiftdata) echo "twostraws/SwiftData-Agent-Skill|swiftdata-pro|" ;;
+	typescript) echo "mcollina/skills|typescript-magician|" ;;
+	typescript:cli) echo "cursor/plugins|cli-for-agents|full-depth" ;;
+	typescript:claude-plugin)
+		cat <<'EOF'
+anthropics/claude-plugins-official|hook-development|
+anthropics/claude-plugins-official|plugin-structure|
+EOF
+		;;
+	typescript:node) echo "mcollina/skills|node|" ;;
+	*) return 1 ;;
+	esac
+}
+
+# Skills that a fresh install or a restore from the lock turns back into auto-triggering ones
+_manual_skills() {
+	{ _profile_skills swift; _profile_skills typescript; } | awk -F'|' '$3 ~ /manual/ { print $2 }'
+}
+
 dry_run=""
+private=""
+profile=""
 wanted=()
+extras=()
 while [ $# -gt 0 ]; do
 	case "$1" in
 	--dry-run) dry_run=1 ;;
-	--xcode)
+	--private) private=1 ;;
+	--profile | --with | --xcode)
 		[ $# -ge 2 ] || {
-			echo "--xcode needs a skill name, or all" >&2
+			echo "$1 needs a value. See claude-setup --help" >&2
 			exit 1
 		}
-		wanted+=("$2")
+		case "$1" in
+		--profile) profile="$2" ;;
+		--with) extras+=("$2") ;;
+		--xcode) wanted+=("$2") ;;
+		esac
 		shift
 		;;
 	-h | --help)
@@ -48,23 +106,103 @@ while [ $# -gt 0 ]; do
 	shift
 done
 
+if [ -n "$profile" ] && ! _profile_skills "$profile" >/dev/null; then
+	echo "Unknown profile: $profile. Use swift or typescript" >&2
+	exit 1
+fi
+if [ ${#extras[@]} -gt 0 ] && [ -z "$profile" ]; then
+	echo "--with needs a --profile" >&2
+	exit 1
+fi
+for e in "${extras[@]+"${extras[@]}"}"; do
+	_profile_skills "$profile:$e" >/dev/null || {
+		echo "The $profile profile has no extra called $e. See claude-setup --help" >&2
+		exit 1
+	}
+done
+
 root="$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)"
 cd "$root"
 lock="skills-lock.json"
 skills_dir=".claude/skills"
+installed=()
 
 apple_project=""
 if [ -f Package.swift ] || [ -f project.yml ] || compgen -G "*.xcodeproj" >/dev/null || compgen -G "*.xcworkspace" >/dev/null; then
 	apple_project=1
 fi
 
-if [ ! -f "$lock" ] && [ -z "$apple_project" ]; then
-	echo "Nothing to set up in ${root/#$HOME/~}: no skills-lock.json, and it isn't an Xcode or Swift package project" >&2
+if [ ! -f "$lock" ] && [ -z "$apple_project" ] && [ -z "$profile" ]; then
+	echo "Nothing to set up in ${root/#$HOME/~}: no skills-lock.json, it isn't an Xcode or Swift package project, and no --profile was given" >&2
 	exit 1
 fi
 
+locked() { [ -f "$lock" ] && jq -e --arg n "$1" '.skills | has($n)' "$lock" >/dev/null; }
+contains() {
+	local needle="$1"
+	shift
+	local item
+	for item in "$@"; do [ "$item" = "$needle" ] && return 0; done
+	return 1
+}
+
+# npx skills leaves its lock files behind when it can't delete them
+_clean_locks() { rm -f "$lock".lock "$lock".lock.*.stale 2>/dev/null || true; }
+
 if [ -f "$lock" ]; then
 	npx -y skills experimental_install -a claude-code ${dry_run:+--dry-run}
+	_clean_locks
+	for s in $(jq -r '.skills | keys[]' "$lock"); do installed+=("$s"); done
+fi
+
+if [ -n "$profile" ]; then
+	echo "Skills from the $profile profile:"
+	specs="$(_profile_skills "$profile")"
+	for e in "${extras[@]+"${extras[@]}"}"; do specs="$specs"$'\n'"$(_profile_skills "$profile:$e")"; done
+	while IFS='|' read -r repo skill flags; do
+		[ -n "$repo" ] || continue
+		if locked "$skill"; then
+			echo "  $skill: already installed"
+			continue
+		fi
+		echo "  $skill: added from $repo"
+		installed+=("$skill")
+		[ -z "$dry_run" ] || continue
+		args=(add "$repo" --skill "$skill" -a claude-code --copy -y)
+		case "$flags" in *full-depth*) args+=(--full-depth) ;; esac
+		npx -y skills "${args[@]}" </dev/null >/dev/null 2>&1 || {
+			echo "npx skills couldn't add $skill from $repo. Run this to see why:" >&2
+			echo "  npx skills ${args[*]}" >&2
+			exit 1
+		}
+		_clean_locks
+	done <<<"$specs"
+fi
+
+# Put back the line that makes a manual skill wait to be called by name
+if [ -z "$dry_run" ]; then
+	for s in $(_manual_skills); do
+		f="$skills_dir/$s/SKILL.md"
+		[ -f "$f" ] || continue
+		grep -q '^disable-model-invocation:' "$f" && continue
+		awk 'NR == 1 && /^---$/ { print; print "disable-model-invocation: true"; next } { print }' "$f" >"$f.tmp" && mv "$f.tmp" "$f"
+		echo "  $s: set to run only when called by name"
+	done
+fi
+
+if [ -n "$private" ] && [ ${#installed[@]} -gt 0 ] && git rev-parse --git-dir >/dev/null 2>&1; then
+	exclude="$(git rev-parse --git-path info/exclude)"
+	added=()
+	# A restore from the lock also keeps a copy of each skill in .agents/skills
+	for p in "$lock" "${installed[@]/#/$skills_dir/}" "${installed[@]/#/.agents/skills/}"; do
+		# A skill git already tracks stays shared, whatever --private says
+		[ -n "$(git ls-files -- "$p")" ] && continue
+		grep -qxF "$p" "$exclude" 2>/dev/null || added+=("$p")
+	done
+	if [ ${#added[@]} -gt 0 ]; then
+		echo "Kept out of git via .git/info/exclude: ${added[*]}"
+		[ -n "$dry_run" ] || { mkdir -p "$(dirname "$exclude")" && printf '%s\n' "${added[@]}" >>"$exclude"; }
+	fi
 fi
 
 [ -n "$apple_project" ] || exit 0
@@ -80,15 +218,6 @@ xcrun agent skills export --output-dir "$export_dir" >/dev/null
 
 offered=()
 for d in "$export_dir"/*/; do offered+=("$(basename "$d")"); done
-
-locked() { [ -f "$lock" ] && jq -e --arg n "$1" '.skills | has($n)' "$lock" >/dev/null; }
-contains() {
-	local needle="$1"
-	shift
-	local item
-	for item in "$@"; do [ "$item" = "$needle" ] && return 0; done
-	return 1
-}
 
 for w in "${wanted[@]+"${wanted[@]}"}"; do
 	[ "$w" = "all" ] || contains "$w" "${offered[@]}" || {
@@ -116,6 +245,10 @@ for s in "${offered[@]}"; do
 		mkdir -p "$skills_dir"
 		rm -rf "${skills_dir:?}/$s"
 		cp -R "$export_dir/$s" "$skills_dir/$s"
+	fi
+	if [ -n "$private" ] && [ -z "$(git ls-files -- "$skills_dir/$s" 2>/dev/null)" ]; then
+		exclude="$(git rev-parse --git-path info/exclude 2>/dev/null)" || continue
+		grep -qxF "$skills_dir/$s" "$exclude" 2>/dev/null || { [ -n "$dry_run" ] || echo "$skills_dir/$s" >>"$exclude"; }
 	fi
 done
 
