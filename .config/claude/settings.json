@@ -1,21 +1,43 @@
 {
+  "agentPushNotifEnabled": true,
+  "enabledPlugins": {
+    "cc-plugin-telemetry@builtin": false,
+    "devrel-skills@n8n-devrel": true,
+    "lua-lsp@claude-plugins-official": true,
+    "n8n-skills@n8n-io": true,
+    "n8n@n8n": true,
+    "postman@claude-plugins-official": false,
+    "pyright-lsp@claude-plugins-official": true,
+    "slack@claude-plugins-official": false,
+    "swift-lsp@claude-plugins-official": true,
+    "telegram@claude-plugins-official": true
+  },
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
   },
-  "permissions": {
-    "allow": [
-      "mcp__foreman__deliver"
-    ],
-    "deny": []
+  "extraKnownMarketplaces": {
+    "n8n-devrel": {
+      "autoUpdate": true,
+      "source": {
+        "repo": "n8n-io/devrel-skills",
+        "source": "github"
+      }
+    },
+    "n8n-io": {
+      "autoUpdate": true,
+      "source": {
+        "repo": "n8n-io/skills",
+        "source": "github"
+      }
+    }
   },
-  "model": "opus[1m]",
   "hooks": {
     "Notification": [
       {
         "hooks": [
           {
-            "type": "command",
-            "command": "[ -z \"$CODECOMPANION_HOOK\" ] || \"$CODECOMPANION_HOOK\" approval_requested"
+            "command": "[ -z \"$CODECOMPANION_HOOK\" ] || \"$CODECOMPANION_HOOK\" approval_requested",
+            "type": "command"
           }
         ]
       }
@@ -24,8 +46,8 @@
       {
         "hooks": [
           {
-            "type": "command",
-            "command": "[ -z \"$CODECOMPANION_HOOK\" ] || \"$CODECOMPANION_HOOK\" approval_requested"
+            "command": "[ -z \"$CODECOMPANION_HOOK\" ] || \"$CODECOMPANION_HOOK\" approval_requested",
+            "type": "command"
           }
         ]
       }
@@ -34,8 +56,8 @@
       {
         "hooks": [
           {
-            "type": "command",
-            "command": "[ -z \"$CODECOMPANION_HOOK\" ] || \"$CODECOMPANION_HOOK\" approval_finished"
+            "command": "[ -z \"$CODECOMPANION_HOOK\" ] || \"$CODECOMPANION_HOOK\" approval_finished",
+            "type": "command"
           }
         ]
       }
@@ -44,44 +66,44 @@
       {
         "hooks": [
           {
-            "type": "command",
             "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
-            "timeout": 5
+            "timeout": 5,
+            "type": "command"
           },
           {
-            "type": "command",
             "command": "/Users/Oli/.dotfiles/bin/rex-name-session --hook",
-            "timeout": 5
+            "timeout": 5,
+            "type": "command"
           }
         ]
       },
       {
-        "matcher": "^(startup|resume|clear|compact|fork)$",
         "hooks": [
           {
-            "type": "command",
             "command": "/Users/Oli/.local/share/rex-agent-resume/bin/rex-agent-resume-hook claude",
-            "timeout": 10
+            "timeout": 10,
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": "^(startup|resume|clear|compact|fork)$"
       },
       {
-        "matcher": "",
         "hooks": [
           {
-            "type": "command",
             "command": "gh-axi",
-            "timeout": 10
+            "timeout": 10,
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": ""
       }
     ],
     "Stop": [
       {
         "hooks": [
           {
-            "type": "command",
-            "command": "[ -z \"$CODECOMPANION_HOOK\" ] || \"$CODECOMPANION_HOOK\" done"
+            "command": "[ -z \"$CODECOMPANION_HOOK\" ] || \"$CODECOMPANION_HOOK\" done",
+            "type": "command"
           }
         ]
       }
@@ -90,45 +112,14 @@
       {
         "hooks": [
           {
-            "type": "command",
-            "command": "[ -z \"$CODECOMPANION_HOOK\" ] || \"$CODECOMPANION_HOOK\" submitted"
+            "command": "[ -z \"$CODECOMPANION_HOOK\" ] || \"$CODECOMPANION_HOOK\" submitted",
+            "type": "command"
           }
         ]
       }
     ]
   },
-  "statusLine": {
-    "type": "command",
-    "command": "jq -j '(.context_window.total_input_tokens // 0) as $t | (if $t >= 1000 then \"\\(($t / 100 | floor) / 10)k\" else \"\\($t)\" end) as $n | \"\\u001b[1;38;2;245;195;68m\\($n)\\u001b[0m (\\(.context_window.used_percentage // 0 | round)%) · \\(.model.display_name)\\(if .effort.level then \" (\\(.effort.level))\" else \"\" end)\"'; u=$(~/.dotfiles/bin/claude-usage); [ -z \"$u\" ] || printf ' · %s' \"$u\""
-  },
-  "enabledPlugins": {
-    "devrel-skills@n8n-devrel": false,
-    "lua-lsp@claude-plugins-official": true,
-    "n8n-skills@n8n-io": true,
-    "postman@claude-plugins-official": false,
-    "pyright-lsp@claude-plugins-official": true,
-    "slack@claude-plugins-official": false,
-    "swift-lsp@claude-plugins-official": true,
-    "cc-plugin-telemetry@builtin": false,
-    "telegram@claude-plugins-official": false,
-    "n8n@n8n": true
-  },
-  "extraKnownMarketplaces": {
-    "n8n-devrel": {
-      "source": {
-        "source": "github",
-        "repo": "n8n-io/devrel-skills"
-      },
-      "autoUpdate": true
-    },
-    "n8n-io": {
-      "source": {
-        "source": "github",
-        "repo": "n8n-io/skills"
-      },
-      "autoUpdate": true
-    }
-  },
+  "model": "opus",
   "modelSettings": {
     "claude-fable-5-2": {
       "effortLevel": "high"
@@ -137,6 +128,12 @@
       "effortLevel": "medium"
     }
   },
+  "permissions": {
+    "allow": [
+      "mcp__foreman__deliver"
+    ],
+    "deny": []
+  },
   "pluginConfigs": {
     "n8n-skills@n8n-io": {
       "options": {
@@ -144,6 +141,9 @@
       }
     }
   },
-  "theme": "auto",
-  "agentPushNotifEnabled": true
+  "statusLine": {
+    "command": "jq -j '(.context_window.total_input_tokens // 0) as $t | (if $t >= 1000 then \"\\(($t / 100 | floor) / 10)k\" else \"\\($t)\" end) as $n | \"\\u001b[1;38;2;245;195;68m\\($n)\\u001b[0m (\\(.context_window.used_percentage // 0 | round)%) · \\(.model.display_name)\\(if .effort.level then \" (\\(.effort.level))\" else \"\" end)\"'; u=$(~/.dotfiles/bin/claude-usage); [ -z \"$u\" ] || printf ' · %s' \"$u\"",
+    "type": "command"
+  },
+  "theme": "auto"
 }
