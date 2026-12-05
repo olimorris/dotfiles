@@ -23,6 +23,7 @@ tags
 node_modules
 npm-debug.log
 **/.claude/settings.local.json
+CLAUDE.local.md
 
 # Project skills, restored per checkout from skills-lock.json by claude-setup
 .agents/skills/
