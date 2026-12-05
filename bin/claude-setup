@@ -55,7 +55,12 @@ EOF
 		;;
 	swift:coredata) echo "AvdLee/Core-Data-Agent-Skill|core-data-expert|" ;;
 	swift:swiftdata) echo "twostraws/SwiftData-Agent-Skill|swiftdata-pro|" ;;
-	typescript) echo "mcollina/skills|typescript-magician|" ;;
+	typescript)
+		cat <<'EOF'
+mcollina/skills|typescript-magician|
+anomalyco/opentui|opentui|full-depth
+EOF
+		;;
 	typescript:cli) echo "cursor/plugins|cli-for-agents|full-depth" ;;
 	typescript:claude-plugin)
 		cat <<'EOF'
