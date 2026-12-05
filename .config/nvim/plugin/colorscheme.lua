@@ -213,6 +213,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
     local uv = vim.uv
     local file_to_watch = "/tmp/oli-theme"
     local flags = { watch_entry = false, stat = false, recursive = false }
+
     local function read_file(file)
       local fd = uv.fs_open(file, "r", 438)
       if not fd then
@@ -223,22 +224,61 @@ vim.api.nvim_create_autocmd("VimEnter", {
       uv.fs_close(fd)
       return data and vim.trim(data) or nil
     end
-    local function set_theme()
-      local ok, theme = pcall(read_file, file_to_watch)
-      if ok and (theme == "dark" or theme == "light") then
-        om.ToggleTheme(theme)
+
+    ---The mode in the file, or nil if it's missing or mid-write
+    ---@return "dark" | "light" | nil
+    local function file_mode()
+      local ok, mode = pcall(read_file, file_to_watch)
+      if ok and (mode == "dark" or mode == "light") then
+        return mode
+      end
+    end
+
+    local function apply_file_mode()
+      local mode = file_mode()
+      if mode and mode ~= vim.o.background then
+        om.ToggleTheme(mode)
+      end
+    end
+
+    -- A watcher follows the file it was started on, so when the file is deleted
+    -- and created again (macOS clears /tmp, a reboot) it goes quiet for good.
+    -- Start a fresh watcher after every event, and retry while the file is missing
+    local watcher
+    local missing = false
+    local retry = uv.new_timer()
+    local debounce = uv.new_timer()
+    local watch
+
+    watch = function()
+      if watcher then
+        watcher:stop()
+        watcher:close()
+        watcher = nil
+      end
+      local handle = uv.new_fs_event()
+      local ok = handle:start(file_to_watch, flags, function(err)
+        if err then
+          return
+        end
+        watch()
+        -- One write fires several events, so wait for it to settle
+        debounce:start(50, 0, vim.schedule_wrap(apply_file_mode))
+      end)
+      if ok then
+        watcher = handle
+        if missing then
+          missing = false
+          vim.schedule(apply_file_mode) -- The file came back, maybe with a new mode
+        end
       else
-        om.ToggleTheme(vim.o.background)
+        handle:close()
+        missing = true
+        retry:start(2000, 0, watch)
       end
     end
-    local event_cb = function(err, filename, _)
-      if not err and filename and uv.fs_stat(file_to_watch) then
-        vim.schedule(function()
-          set_theme()
-        end)
-      end
-    end
-    set_theme()
-    uv.fs_event_start(uv.new_fs_event(), file_to_watch, flags, event_cb)
+
+    om.ToggleTheme(file_mode() or vim.o.background)
+    watch()
   end,
 })
