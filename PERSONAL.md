@@ -29,6 +29,7 @@ How to work and communicate with me.
 ## Hard Rules
 
 - I stage and commit everything myself, unless the repo explicitly hands that to you. Delete and move files with plain `rm` and `mv`, never `git add`, `git rm`, `git mv` or `git commit`. "Put it on main" or "ship it" means get the change ready and tell me what to run. A throwaway scratch repo you create to test git is yours to commit in, never to push
+- Never list Claude as a co-author or add Claude attribution, in commits, merges or PR bodies, in any repo
 - Leave apps I'm working in to me. To test a change, tell me what to try and what to look for
 
 ## Self-Improvement Loop
