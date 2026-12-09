@@ -45,11 +45,6 @@
             "type": "command",
             "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
             "timeout": 5
-          },
-          {
-            "type": "command",
-            "command": "/Users/Oli/.dotfiles/bin/rex-name-session --hook",
-            "timeout": 5
           }
         ]
       },
@@ -134,5 +129,6 @@
     }
   },
   "theme": "auto",
-  "agentPushNotifEnabled": true
+  "agentPushNotifEnabled": true,
+  "autoMemoryEnabled": false
 }
