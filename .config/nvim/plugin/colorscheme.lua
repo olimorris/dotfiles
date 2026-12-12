@@ -74,6 +74,9 @@ require("onedarkpro").setup({
     -- DAP UI
     DapUIBreakpointsCurrentLine = { fg = "${yellow}", bold = true },
 
+    -- LSP
+    LspInlayHint = { fg = "${gray}", italic = true },
+
     -- Statusline
     StatusLine = { fg = "${gray}", bg = "${statusline_fill}" },
     StatusLineNC = { fg = "${gray}", bg = "${statusline_fill}" },

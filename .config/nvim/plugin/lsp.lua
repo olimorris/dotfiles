@@ -16,7 +16,9 @@ vim.lsp.enable({
   "pyright",
   "ruby_lsp",
   "sourcekit",
+  "ts_ls",
 })
+vim.lsp.inlay_hint.enable()
 
 vim.diagnostic.config({
   severity_sort = true,
@@ -37,11 +39,14 @@ require("conform").setup({
     css = { "prettier" },
     html = { "prettier" },
     javascript = { "prettier" },
+    javascriptreact = { "prettier" },
     json = { "prettier" },
     lua = { "stylua" },
     python = { "isort", "black" },
     ruby = { "rubyfmt" },
     swift = { "swiftformat" },
+    typescript = { "prettier" },
+    typescriptreact = { "prettier" },
   },
 })
 

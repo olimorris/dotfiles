@@ -96,6 +96,9 @@ end, { desc = "Go to previous diagnostic item" })
 keymap("n", "]d", function()
   vim.diagnostic.jump({ count = 1, float = true })
 end, { desc = "Go to next diagnostic item" })
+keymap("n", "<LocalLeader>h", function()
+  vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
+end, { desc = "Toggle inlay hints" })
 
 -- Testing
 keymap("n", "<LocalLeader>tn", function()
