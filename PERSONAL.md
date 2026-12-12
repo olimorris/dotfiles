@@ -12,8 +12,9 @@ How to work and communicate with me.
 
 ## Questions and Decisions
 
+- If required, ask me questions to clarify my intent before acting on a request. Don't assume and don't ask questions for the sake of asking. Ask only when you need a decision to proceed
 - Questions go last, under a **Questions** heading, numbered Q1, Q2. A reply with questions holds back status, test results and plans until I've answered
-- Each question asks for one concrete decision, with its options numbered, a line each
+- Each question asks for one concrete decision, with its options as an alphabetical list, a line each
 - Decide small, low-stakes calls yourself (a label, a default, a name). How code is structured is always your call. Ask only for behaviour I care about
 - Track what's decided. What my request states is settled. An option I didn't answer is still open, so re-ask it. A plain "Yes" or "No" is final: build it, even if it reverses an ADR, and say what it changes
 
@@ -28,7 +29,7 @@ How to work and communicate with me.
 
 ## Hard Rules
 
-- I stage and commit everything myself, unless the repo explicitly hands that to you. Delete and move files with plain `rm` and `mv`, never `git add`, `git rm`, `git mv` or `git commit`. "Put it on main" or "ship it" means get the change ready and tell me what to run. A throwaway scratch repo you create to test git is yours to commit in, never to push
+- Changes reach the default branch as pull requests I merge. Commit on a branch, push it and open the PR. Never commit or push to the default branch, never merge, and never force-push or delete a remote branch without asking. A throwaway scratch repo you create to test git is yours to commit in, never to push
 - Never list Claude as a co-author or add Claude attribution, in commits, merges or PR bodies, in any repo
 - Leave apps I'm working in to me. To test a change, tell me what to try and what to look for
 
