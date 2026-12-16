@@ -17,6 +17,8 @@ MAS_WORK_FILE = File.expand_path("../misc/packages/app_store_work.txt", __dir__)
 NPM_FILE = File.expand_path("../misc/packages/npm_packages.txt", __dir__).gsub(/ /, "\\ ")
 PIP_FILE = File.expand_path("../misc/packages/python_pip.txt", __dir__).gsub(/ /, "\\ ")
 SKILLS_FILE = File.expand_path("../misc/packages/agent_skills.json", __dir__).gsub(/ /, "\\ ")
+# Repos installed in full, so a newly pushed skill installs without being on the backup list
+SKILLS_ALL_SOURCES = %w[olimorris/skills].freeze
 
 # HEAD_ONLY_FORMULAS = %w( neovim )
 HEAD_ONLY_FORMULAS = ""
@@ -189,14 +191,20 @@ namespace(:install) do
   task(:skills) do
     section("Installing agent skills")
 
+    # Claude alone gets a copy in ~/.claude/skills; adding Codex keeps one copy in ~/.agents and symlinks Claude to it
+    SKILLS_ALL_SOURCES.each do |source|
+      run(" npx -y skills add #{source} -g -a claude-code codex -s '*' -y ")
+    end
+
     unless File.exist?(SKILLS_FILE)
       puts("No skills backup file found at #{SKILLS_FILE}")
       next
     end
 
     JSON.parse(File.read(SKILLS_FILE)).group_by { |skill| skill["source"] }.each do |source, skills|
+      next if SKILLS_ALL_SOURCES.include?(source)
+
       names = skills.map { |skill| skill["name"] }.join(" ")
-      # Claude alone gets a copy in ~/.claude/skills; adding Codex keeps one copy in ~/.agents and symlinks Claude to it
       run(" npx -y skills add #{source} -g -a claude-code codex -s #{names} -y ")
     end
   end
