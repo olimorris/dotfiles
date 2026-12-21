@@ -26,6 +26,7 @@
     ~/.config/opencode/themes:
         path: ~/.cache/nvim/onedarkpro_dotfiles/extras/opencode
     ~/.config/opencode/opencode.json: .config/opencode/opencode.json
+    ~/.config/orbit/config.json: .config/orbit/config.json
     ~/.config/rclone: .config/rclone
     ~/.config/rex: .config/rex
     ~/.config/snippets: .config/snippets
@@ -41,7 +42,6 @@
         path: misc/LaunchAgents/oli.finance-output.plist
 
     # Others
-    ~/.agents: .config/agents
     ~/.claude/settings.json:
         force: false
         path: .config/claude/settings.json
