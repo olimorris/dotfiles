@@ -29,7 +29,7 @@ How to work and communicate with me.
 
 ## Hard Rules
 
-- Changes reach the default branch as pull requests I merge. Commit on a branch, push it and open the PR. Never commit or push to the default branch, never merge, and never force-push or delete a remote branch without asking. A throwaway scratch repo you create to test git is yours to commit in, never to push
+- Every change reaches me as its own pull request, which I review and merge. Commit on a new branch, push it and open the PR against the branch I'm working from, even when that's a feature branch with its own open PR. Never commit or push straight to the default branch or a shared feature branch, never merge, and never force-push or delete a remote branch without asking. A throwaway scratch repo you create to test git is yours to commit in, never to push
 - Never list Claude as a co-author or add Claude attribution, in commits, merges or PR bodies, in any repo
 - Leave apps I'm working in to me. To test a change, tell me what to try and what to look for
 
