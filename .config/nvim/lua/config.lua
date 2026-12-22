@@ -27,6 +27,19 @@ vb.tabstop = 4 -- Number of spaces in a tab
 
 -- Vim options
 vo.cmdheight = 0 -- Hide the command bar
+if om.ssh then
+  -- Yanks reach my Mac's clipboard through the terminal. Pasting back that way is slow
+  -- and often blocked, so `p` uses the last yank. Paste from the Mac with Cmd+V
+  local osc52 = require("vim.ui.clipboard.osc52")
+  local function paste()
+    return { vim.fn.getreg('"', 1, true), vim.fn.getregtype('"') }
+  end
+  vg.clipboard = {
+    name = "OSC 52 (copy only)",
+    copy = { ["+"] = osc52.copy("+"), ["*"] = osc52.copy("*") },
+    paste = { ["+"] = paste, ["*"] = paste },
+  }
+end
 vim.schedule(function()
   vo.clipboard = "unnamedplus" -- Use the system clipboard
 end)
@@ -83,7 +96,9 @@ vo.scrolloff = 5 -- Set the cursor 5 lines down instead of directly at the top o
 ]]
 vo.shada = [[!,'100,<0,f100,s100,h]]
 
-vo.shell = "/opt/homebrew/bin/fish"
+if not om.ssh then
+  vo.shell = "/opt/homebrew/bin/fish"
+end
 vo.shiftround = true -- Round indent
 vo.shortmess = {
   A = true, -- ignore annoying swap file messages

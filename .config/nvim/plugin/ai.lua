@@ -1,3 +1,24 @@
+if om.ssh then
+  -- No API keys on a server, so only drive its own `claude` CLI
+  require("codecompanion").setup({
+    interactions = {
+      cli = {
+        agent = "claude_code",
+        agents = {
+          claude_code = {
+            cmd = "claude",
+            args = {},
+            description = "Claude Code CLI",
+            provider = "terminal",
+          },
+        },
+      },
+    },
+    opts = { language = "British English" },
+  })
+  return
+end
+
 require("agentsdk").setup({
   adapters = {
     anthropic = {
