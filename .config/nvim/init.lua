@@ -73,6 +73,9 @@ om.plugins = {
 }
 
 if om.ssh then
+  -- `:connect` can skip the server's shell config, so CLIs like `claude` aren't on the PATH
+  vim.env.PATH = om.home .. "/.local/bin:" .. vim.env.PATH
+
   vim.list_extend(om.plugins, {
     "https://github.com/olimorris/codecompanion.nvim",
     "https://github.com/olimorris/onedarkpro.nvim",
