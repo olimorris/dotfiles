@@ -1,21 +1,11 @@
 _G.om = {}
 om.home = os.getenv("HOME")
 om.nvim_start_time = vim.uv.hrtime()
+om.ssh = vim.env.NVIM_APPNAME == "nvim-remote" -- On a server, via `:connect ssh://`. Neovim reserves this name
 om.on_personal = vim.uv.os_gethostname() == "Oli's MacBook Pro"
 om.on_big_screen = function()
   return vim.o.columns > 150 and vim.o.lines >= 40
 end
-
--- Local plugins
-vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/agentsdk_demos/chat"))
-vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/agentsdk_demos/explainer"))
-vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/agentsdk_demos/spelling"))
-vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/agentsdk_demos/summarizer"))
-vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/agentsdk.nvim"))
-
-vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/persisted.nvim"))
-vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/onedarkpro.nvim"))
-vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/onedarkpro.nvim/after")) -- Needed for TS queries
 
 -- CodeCompanion uses worktrees
 local function codecompanion_rtp()
@@ -33,7 +23,20 @@ local function codecompanion_rtp()
   return om.home .. dir .. worktree
 end
 
-vim.cmd(string.format("set rtp+=%s", codecompanion_rtp()))
+-- Local plugins. A server doesn't have these, so it installs them from GitHub
+if not om.ssh then
+  vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/agentsdk_demos/chat"))
+  vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/agentsdk_demos/explainer"))
+  vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/agentsdk_demos/spelling"))
+  vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/agentsdk_demos/summarizer"))
+  vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/agentsdk.nvim"))
+
+  vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/persisted.nvim"))
+  vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/onedarkpro.nvim"))
+  vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/onedarkpro.nvim/after")) -- Needed for TS queries
+
+  vim.cmd(string.format("set rtp+=%s", codecompanion_rtp()))
+end
 
 om.plugins = {
   -- Dependencies
@@ -69,7 +72,15 @@ om.plugins = {
   { src = "https://github.com/nvim-treesitter/nvim-treesitter-textobjects", version = "main" },
 }
 
-vim.pack.add(om.plugins)
+if om.ssh then
+  vim.list_extend(om.plugins, {
+    "https://github.com/olimorris/codecompanion.nvim",
+    "https://github.com/olimorris/onedarkpro.nvim",
+    "https://github.com/olimorris/persisted.nvim",
+  })
+end
+
+vim.pack.add(om.plugins, { confirm = not om.ssh })
 
 require("config")
 require("keymaps")

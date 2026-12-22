@@ -1,5 +1,5 @@
 require("blink.cmp").setup({
-  fuzzy = { implementation = "prefer_rust_with_warning" },
+  fuzzy = { implementation = om.ssh and "prefer_rust" or "prefer_rust_with_warning" },
   signature = { enabled = true },
   keymap = {
     preset = "default",

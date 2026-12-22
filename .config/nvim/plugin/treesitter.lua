@@ -28,7 +28,9 @@ local ensure_installed = {
   "vue",
   "yaml",
 }
-treesitter.install(ensure_installed)
+if not om.ssh then -- Needs a compiler
+  treesitter.install(ensure_installed)
+end
 
 vim.api.nvim_create_autocmd("FileType", {
   group = vim.api.nvim_create_augroup("dotfiles.treesitter", { clear = true }),

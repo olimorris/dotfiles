@@ -140,13 +140,18 @@ keymap({ "x", "o" }, "as", function()
 end, { desc = "Select local scope" })
 
 -- CodeCompanion
-keymap(
-  { "n", "v" },
-  "<C-a>",
-  "<cmd>CodeCompanionActions<CR>",
-  vim.tbl_extend("force", opts, { desc = "CodeCompanion: Actions" })
-)
+if not om.ssh then
+  keymap(
+    { "n", "v" },
+    "<C-a>",
+    "<cmd>CodeCompanionActions<CR>",
+    vim.tbl_extend("force", opts, { desc = "CodeCompanion: Actions" })
+  )
+end
 keymap({ "n", "v" }, "<Leader>a", function()
+  if om.ssh then
+    return require("codecompanion").toggle_cli()
+  end
   if vim.o.columns < 100 then
     return require("codecompanion").toggle({ window_opts = { layout = "float", width = vim.o.columns } })
   end
@@ -177,15 +182,17 @@ keymap("n", "<LocalLeader>ct", function()
 end)
 
 -- Inline completions
-keymap("i", "<C-a>", vim.lsp.inline_completion.get, opts)
-keymap("i", "<C-f>", function()
-  require("codecompanion").inline_accept_word()
-end, opts)
-keymap("i", "<C-l>", function()
-  require("codecompanion").inline_accept_line()
-end, opts)
--- vim.keymap.set("i", "<C-f>", vim.lsp.inline_completion.get, { desc = "LSP: accept inline completion" })
-vim.keymap.set("i", "<C-g>", vim.lsp.inline_completion.select, { desc = "LSP: switch inline completion" })
+if not om.ssh then
+  keymap("i", "<C-a>", vim.lsp.inline_completion.get, opts)
+  keymap("i", "<C-f>", function()
+    require("codecompanion").inline_accept_word()
+  end, opts)
+  keymap("i", "<C-l>", function()
+    require("codecompanion").inline_accept_line()
+  end, opts)
+  -- vim.keymap.set("i", "<C-f>", vim.lsp.inline_completion.get, { desc = "LSP: accept inline completion" })
+  vim.keymap.set("i", "<C-g>", vim.lsp.inline_completion.select, { desc = "LSP: switch inline completion" })
+end
 
 -- GitSigns
 keymap("n", "<LocalLeader>gn", function()
