@@ -3,7 +3,9 @@
     "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
   },
   "permissions": {
-    "allow": ["mcp__foreman__deliver"],
+    "allow": [
+      "mcp__foreman__deliver"
+    ],
     "deny": []
   },
   "model": "opus",
@@ -42,19 +44,19 @@
       {
         "hooks": [
           {
-            "type": "command",
-            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
-            "timeout": 5
+            "command": "/Users/Oli/.local/share/rex-agent-resume/bin/rex-agent-resume-hook claude",
+            "timeout": 10,
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": "^(startup|resume|clear|compact|fork)$"
       },
       {
-        "matcher": "^(startup|resume|clear|compact|fork)$",
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/Oli/.local/share/rex-agent-resume/bin/rex-agent-resume-hook claude",
-            "timeout": 10
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
+            "timeout": 5
           }
         ]
       }
@@ -95,7 +97,10 @@
     "slack@claude-plugins-official": false,
     "swift-lsp@claude-plugins-official": true,
     "telegram@claude-plugins-official": true,
-    "plugin-dev@claude-plugins-official": true
+    "plugin-dev@claude-plugins-official": true,
+    "tui-design@tui-design-skill": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "ruby-lsp@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "n8n-devrel": {
@@ -111,6 +116,12 @@
         "repo": "n8n-io/skills"
       },
       "autoUpdate": true
+    },
+    "tui-design-skill": {
+      "source": {
+        "source": "github",
+        "repo": "pageton/tui-design-skill"
+      }
     }
   },
   "modelSettings": {
@@ -128,7 +139,7 @@
       }
     }
   },
+  "autoMemoryEnabled": false,
   "theme": "auto",
-  "agentPushNotifEnabled": true,
-  "autoMemoryEnabled": false
+  "agentPushNotifEnabled": true
 }
