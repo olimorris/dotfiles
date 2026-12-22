@@ -163,3 +163,6 @@ vim.iter(disabled_plugins):each(function(p)
   local loaded = "loaded_" .. p
   vim.g[loaded] = 1
 end)
+
+-- Filetypes
+vim.filetype.add({ extension = { mdx = "markdown" } })
