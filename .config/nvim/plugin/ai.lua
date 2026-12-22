@@ -1,3 +1,36 @@
+require("agentsdk").setup({
+  adapters = {
+    anthropic = {
+      base = "anthropic",
+      env = { api_key = "cmd:op read op://Private/Anthropic_API/credential --no-newline" },
+    },
+    openai = {
+      base = "openai",
+      env = { api_key = "cmd:op read op://Private/OpenAI_API/credential --no-newline" },
+    },
+    claude_code = {
+      base = "acp",
+      commands = { default = { "claude-agent-acp" } },
+      env = { CLAUDE_CODE_OAUTH_TOKEN = "cmd:op read op://personal/Claude_Code_OAuth/credential --no-newline" },
+    },
+    ollama = {
+      base = "openai",
+      url = "http://localhost:11434/v1/chat/completions",
+      parameters = { model = "qwen3.5:4b" },
+    },
+  },
+  mcp_servers = {
+    fetch = {
+      command = { "uvx", "mcp-server-fetch" },
+      allowed_tools = { "fetch" },
+    },
+  },
+})
+require("chat").setup({ adapter = "anthropic" })
+require("explainer").setup({ adapter = "openai" })
+require("spelling").setup({ adapter = "anthropic" })
+require("summarizer").setup({ adapter = "ollama" })
+
 require("codecompanion").setup({
   adapters = {
     http = {
@@ -30,7 +63,14 @@ require("codecompanion").setup({
         return require("codecompanion.adapters").extend("claude_code", {
           name = "claude_code_work",
           formatted_name = "Claude Code Work",
-          defaults = { mcpServers = "inherit_from_config", mode = "Auto" },
+          defaults = {
+            mcpServers = "inherit_from_config",
+            mode = "Auto",
+            system_prompt = {
+              mode = "append",
+              content = "Don't use H1 or H2 headers in your responses.",
+            },
+          },
           env = {
             CLAUDE_CODE_OAUTH_TOKEN = "cmd:op read op://personal/Claude_Code_OAuth_Work/credential --no-newline",
           },
@@ -38,7 +78,10 @@ require("codecompanion").setup({
       end,
       extend = {
         claude_code = {
-          defaults = { mcpServers = "inherit_from_config", mode = "Auto" },
+          defaults = {
+            mcpServers = "inherit_from_config",
+            mode = "Auto",
+          },
           env = { CLAUDE_CODE_OAUTH_TOKEN = "cmd:op read op://personal/Claude_Code_OAuth/credential --no-newline" },
         },
         codex = {
@@ -208,8 +251,14 @@ The following commands are explicitly approved and must always be judged safe, e
       -- show_references = true,
       -- show_header_separator = false,
       -- show_settings = true,
-      show_reasoning = false,
+      input = {
+        layout = "split",
+      },
+      title = {
+        position = "winbar",
+      },
       fold_context = true,
+      show_reasoning = false,
     },
   },
   mcp = {

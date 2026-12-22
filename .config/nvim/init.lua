@@ -7,6 +7,12 @@ om.on_big_screen = function()
 end
 
 -- Local plugins
+vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/agentsdk_demos/chat"))
+vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/agentsdk_demos/explainer"))
+vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/agentsdk_demos/spelling"))
+vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/agentsdk_demos/summarizer"))
+vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/agentsdk.nvim"))
+
 vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/persisted.nvim"))
 vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/onedarkpro.nvim"))
 vim.cmd(string.format("set rtp+=%s", om.home .. "/Code/Neovim/onedarkpro.nvim/after")) -- Needed for TS queries
