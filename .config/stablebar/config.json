@@ -679,23 +679,17 @@
       "id": "camera-mirror",
       "type": "contextualHUD",
       "position": "right"
+    },
+    {
+      "id": "widget-b854f62e",
+      "position": "right",
+      "type": "activeApp"
     }
   ],
   "workspaceSource": "spaces",
-  "packages": [
-    {
-      "enabled": true,
-      "id": "dev-servers",
-      "settings": {
-        "ports": "3000-9999"
-      },
-      "version": "1.1.0"
-    }
-  ],
   "widgetOrder": [
     "apple",
     "app-menu",
-    "dev-servers",
     "agents",
     "system-monitor",
     "battery",
@@ -705,11 +699,6 @@
     "menu-bar-items",
     "quick-toggles"
   ],
-  "widgetOverrides": {
-    "dev-servers": {
-      "position": "right"
-    }
-  },
   "defaults": {
     "appIcons": "color"
   },
@@ -754,10 +743,7 @@
         },
         "actions": {
           "hideDesktopIcons": true,
-          "keepAwake": true,
-          "hideWidgets": [
-            "dev-servers"
-          ]
+          "keepAwake": true
         }
       },
       {
