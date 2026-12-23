@@ -1,0 +1,21 @@
+{
+  "orchestrator": {
+    "agentMcpServers": false
+  },
+  "mcpServers": [
+    {
+      "name": "bear",
+      "command": "/Applications/Bear.app/Contents/MacOS/bearcli",
+      "args": [
+        "mcp-server"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "adrs",
+      "roles": ["worker"]
+    }
+  ],
+  "pruneAfterDays": 7
+}
