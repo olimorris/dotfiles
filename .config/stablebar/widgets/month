@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# StableBar provider: a month as rows of days, Monday first, for the clock's popup
+#
+#   month            print the month being shown
+#   month --move N   move N months from the one being shown
+#   month --reset    go back to this month
+set -euo pipefail
+
+state="${XDG_CACHE_HOME:-$HOME/.cache}/stablebar-month"
+offset="$(cat "$state" 2>/dev/null || echo 0)"
+[[ "$offset" =~ ^-?[0-9]+$ ]] || offset=0
+
+case "${1:-}" in
+--move) echo $((offset + $2)) >"$state"; exit ;;
+--reset) echo 0 >"$state"; exit ;;
+esac
+
+[[ "$offset" == -* ]] && shift_by="$offset" || shift_by="+$offset"
+first=(-v1d "-v${shift_by}m")
+today=0
+[ "$offset" -ne 0 ] || today="$(date +%-d)"
+
+# Blank days hold a non-breaking space, so they keep their place in the row
+jq -nc \
+	--arg blank " " \
+	--arg title "$(date "${first[@]}" '+%B %Y')" \
+	--argjson start "$(date "${first[@]}" +%u)" \
+	--argjson days "$(date "${first[@]}" -v+1m -v-1d +%-d)" \
+	--argjson today "$today" '
+	[range(1; 43) | . - $start + 1 | if . < 1 or . > $days then null else . end] as $cells |
+	{
+		text: $title,
+		lists: {weeks: [range(0; 6) as $w | $cells[$w * 7:$w * 7 + 7] | select(any(. != null)) |
+			to_entries | map(
+				{key: "d\(.key)", value: (if .value == null then $blank else (.value | tostring) end)},
+				{key: "t\(.key)", value: (if .value == $today then "yes" else "no" end)}
+			) | from_entries]}
+	}'

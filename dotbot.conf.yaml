@@ -30,6 +30,7 @@
     ~/.config/rclone: .config/rclone
     ~/.config/rex: .config/rex
     ~/.config/snippets: .config/snippets
+    ~/.config/stablebar: .config/stablebar
     ~/.config/worktrunk: .config/worktrunk
 
     # Launch Agents

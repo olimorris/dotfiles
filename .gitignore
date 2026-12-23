@@ -35,6 +35,7 @@
 !.config/rex/zoxide-picker.sh
 !.config/rex/extensions/tab-numbers/*
 !.config/snippets/**/*
+!.config/stablebar/**/*
 !.config/worktrunk/config.toml
 !.config/zsh/**/*
 
