@@ -18,6 +18,14 @@
             "command": "[ -z \"$CODECOMPANION_HOOK\" ] || \"$CODECOMPANION_HOOK\" approval_requested"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/Applications/StableBar.app/Contents/MacOS/StableBar' hook claude"
+          }
+        ]
       }
     ],
     "PermissionRequest": [
@@ -28,6 +36,15 @@
             "command": "[ -z \"$CODECOMPANION_HOOK\" ] || \"$CODECOMPANION_HOOK\" approval_requested"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/Applications/StableBar.app/Contents/MacOS/StableBar' hook claude",
+            "timeout": 7200
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -36,6 +53,14 @@
           {
             "type": "command",
             "command": "[ -z \"$CODECOMPANION_HOOK\" ] || \"$CODECOMPANION_HOOK\" approval_finished"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/Applications/StableBar.app/Contents/MacOS/StableBar' hook claude"
           }
         ]
       }
@@ -59,6 +84,14 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/Applications/StableBar.app/Contents/MacOS/StableBar' hook claude"
+          }
+        ]
       }
     ],
     "Stop": [
@@ -69,6 +102,14 @@
             "command": "[ -z \"$CODECOMPANION_HOOK\" ] || \"$CODECOMPANION_HOOK\" done"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/Applications/StableBar.app/Contents/MacOS/StableBar' hook claude"
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -77,6 +118,64 @@
           {
             "type": "command",
             "command": "[ -z \"$CODECOMPANION_HOOK\" ] || \"$CODECOMPANION_HOOK\" submitted"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/Applications/StableBar.app/Contents/MacOS/StableBar' hook claude"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/Applications/StableBar.app/Contents/MacOS/StableBar' hook claude"
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/Applications/StableBar.app/Contents/MacOS/StableBar' hook claude"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/Applications/StableBar.app/Contents/MacOS/StableBar' hook claude"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/Applications/StableBar.app/Contents/MacOS/StableBar' hook claude"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/Applications/StableBar.app/Contents/MacOS/StableBar' hook claude"
           }
         ]
       }
