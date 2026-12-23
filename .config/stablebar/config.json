@@ -1,0 +1,791 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.23.0/stablebar.schema.json",
+  "theme": {
+    "id": "clear"
+  },
+  "bar": {
+    "offset": 0,
+    "belowMenuBar": false,
+    "keepWindowsClear": true,
+    "hideMenuBar": true,
+    "menuBarRevealDelay": 200
+  },
+  "widgets": [
+    {
+      "id": "apple",
+      "position": "left",
+      "type": "appleMenu"
+    },
+    {
+      "expandOnHover": true,
+      "id": "app-menu",
+      "position": "left",
+      "type": "appMenu"
+    },
+    {
+      "details": true,
+      "id": "system-monitor",
+      "layout": {
+        "children": [
+          {
+            "type": "row",
+            "children": [
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "alignment": "leading",
+                        "role": "key",
+                        "style": {
+                          "fontWeight": "medium",
+                          "minWidth": 36
+                        },
+                        "text": "CPU",
+                        "type": "text"
+                      },
+                      {
+                        "alignment": "trailing",
+                        "field": "text",
+                        "style": {
+                          "minWidth": 37
+                        },
+                        "type": "field"
+                      }
+                    ],
+                    "style": {
+                      "spacing": 0
+                    },
+                    "type": "row"
+                  },
+                  {
+                    "children": [
+                      {
+                        "height": 4,
+                        "role": "meter",
+                        "source": "cpu",
+                        "type": "progress"
+                      }
+                    ],
+                    "style": {
+                      "paddingTop": 2
+                    },
+                    "type": "column"
+                  }
+                ],
+                "style": {
+                  "minWidth": 73,
+                  "spacing": 1
+                },
+                "type": "column"
+              },
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "alignment": "leading",
+                        "role": "key",
+                        "style": {
+                          "fontWeight": "medium",
+                          "minWidth": 36
+                        },
+                        "text": "MEM",
+                        "type": "text"
+                      },
+                      {
+                        "alignment": "trailing",
+                        "children": [
+                          {
+                            "field": "memory",
+                            "type": "field"
+                          },
+                          {
+                            "text": "%",
+                            "type": "text"
+                          }
+                        ],
+                        "style": {
+                          "minWidth": 37,
+                          "spacing": 0
+                        },
+                        "type": "row"
+                      }
+                    ],
+                    "style": {
+                      "spacing": 0
+                    },
+                    "type": "row"
+                  },
+                  {
+                    "children": [
+                      {
+                        "height": 4,
+                        "role": "meter",
+                        "source": "memory",
+                        "type": "progress"
+                      }
+                    ],
+                    "style": {
+                      "paddingTop": 2
+                    },
+                    "type": "column"
+                  }
+                ],
+                "style": {
+                  "minWidth": 73,
+                  "spacing": 1
+                },
+                "type": "column"
+              }
+            ],
+            "style": {
+              "spacing": 14
+            }
+          }
+        ],
+        "type": "row"
+      },
+      "position": "right",
+      "type": "system",
+      "priority": 10,
+      "overflow": "never"
+    },
+    {
+      "details": true,
+      "id": "battery",
+      "position": "right",
+      "type": "battery"
+    },
+    {
+      "id": "clock",
+      "type": "provider",
+      "provider": "clock-events",
+      "position": "right",
+      "priority": 10,
+      "layout": {
+        "type": "field",
+        "field": "time.text",
+        "role": "time"
+      },
+      "popup": {
+        "style": {
+          "width": 320
+        },
+        "layout": {
+          "type": "column",
+          "children": [
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "field",
+                  "field": "month.text",
+                  "role": "heading"
+                },
+                {
+                  "type": "symbol",
+                  "name": "chevron.left",
+                  "onClick": "~/.config/stablebar/widgets/month --move -1",
+                  "alignment": "center",
+                  "style": {
+                    "width": 28,
+                    "height": 24
+                  }
+                },
+                {
+                  "type": "symbol",
+                  "name": "circle.fill",
+                  "onClick": "~/.config/stablebar/widgets/month --reset",
+                  "alignment": "center",
+                  "style": {
+                    "width": 28,
+                    "height": 24,
+                    "iconSize": 7
+                  }
+                },
+                {
+                  "type": "symbol",
+                  "name": "chevron.right",
+                  "onClick": "~/.config/stablebar/widgets/month --move 1",
+                  "alignment": "center",
+                  "style": {
+                    "width": 28,
+                    "height": 24
+                  }
+                }
+              ]
+            },
+            {
+              "type": "row",
+              "style": {
+                "spacing": 4
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "text": "M",
+                  "alignment": "center",
+                  "style": {
+                    "width": 36,
+                    "fontSize": 11,
+                    "foreground": "@token.textMuted"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "T",
+                  "alignment": "center",
+                  "style": {
+                    "width": 36,
+                    "fontSize": 11,
+                    "foreground": "@token.textMuted"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "W",
+                  "alignment": "center",
+                  "style": {
+                    "width": 36,
+                    "fontSize": 11,
+                    "foreground": "@token.textMuted"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "T",
+                  "alignment": "center",
+                  "style": {
+                    "width": 36,
+                    "fontSize": 11,
+                    "foreground": "@token.textMuted"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "F",
+                  "alignment": "center",
+                  "style": {
+                    "width": 36,
+                    "fontSize": 11,
+                    "foreground": "@token.textMuted"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "S",
+                  "alignment": "center",
+                  "style": {
+                    "width": 36,
+                    "fontSize": 11,
+                    "foreground": "@token.textMuted"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "S",
+                  "alignment": "center",
+                  "style": {
+                    "width": 36,
+                    "fontSize": 11,
+                    "foreground": "@token.textMuted"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "source": "month.weeks",
+              "style": {
+                "spacing": 2
+              },
+              "row": {
+                "type": "row",
+                "style": {
+                  "spacing": 4
+                },
+                "children": [
+                  {
+                    "type": "field",
+                    "field": "d0",
+                    "alignment": "center",
+                    "style": {
+                      "width": 36,
+                      "height": 26,
+                      "cornerRadius": 13
+                    },
+                    "hideWhen": {
+                      "field": "t0",
+                      "equals": "yes"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "d0",
+                    "alignment": "center",
+                    "style": {
+                      "width": 36,
+                      "height": 26,
+                      "cornerRadius": 13,
+                      "background": "@token.accent",
+                      "foreground": "#ffffff"
+                    },
+                    "showWhen": {
+                      "field": "t0",
+                      "equals": "yes"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "d1",
+                    "alignment": "center",
+                    "style": {
+                      "width": 36,
+                      "height": 26,
+                      "cornerRadius": 13
+                    },
+                    "hideWhen": {
+                      "field": "t1",
+                      "equals": "yes"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "d1",
+                    "alignment": "center",
+                    "style": {
+                      "width": 36,
+                      "height": 26,
+                      "cornerRadius": 13,
+                      "background": "@token.accent",
+                      "foreground": "#ffffff"
+                    },
+                    "showWhen": {
+                      "field": "t1",
+                      "equals": "yes"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "d2",
+                    "alignment": "center",
+                    "style": {
+                      "width": 36,
+                      "height": 26,
+                      "cornerRadius": 13
+                    },
+                    "hideWhen": {
+                      "field": "t2",
+                      "equals": "yes"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "d2",
+                    "alignment": "center",
+                    "style": {
+                      "width": 36,
+                      "height": 26,
+                      "cornerRadius": 13,
+                      "background": "@token.accent",
+                      "foreground": "#ffffff"
+                    },
+                    "showWhen": {
+                      "field": "t2",
+                      "equals": "yes"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "d3",
+                    "alignment": "center",
+                    "style": {
+                      "width": 36,
+                      "height": 26,
+                      "cornerRadius": 13
+                    },
+                    "hideWhen": {
+                      "field": "t3",
+                      "equals": "yes"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "d3",
+                    "alignment": "center",
+                    "style": {
+                      "width": 36,
+                      "height": 26,
+                      "cornerRadius": 13,
+                      "background": "@token.accent",
+                      "foreground": "#ffffff"
+                    },
+                    "showWhen": {
+                      "field": "t3",
+                      "equals": "yes"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "d4",
+                    "alignment": "center",
+                    "style": {
+                      "width": 36,
+                      "height": 26,
+                      "cornerRadius": 13
+                    },
+                    "hideWhen": {
+                      "field": "t4",
+                      "equals": "yes"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "d4",
+                    "alignment": "center",
+                    "style": {
+                      "width": 36,
+                      "height": 26,
+                      "cornerRadius": 13,
+                      "background": "@token.accent",
+                      "foreground": "#ffffff"
+                    },
+                    "showWhen": {
+                      "field": "t4",
+                      "equals": "yes"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "d5",
+                    "alignment": "center",
+                    "style": {
+                      "width": 36,
+                      "height": 26,
+                      "cornerRadius": 13
+                    },
+                    "hideWhen": {
+                      "field": "t5",
+                      "equals": "yes"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "d5",
+                    "alignment": "center",
+                    "style": {
+                      "width": 36,
+                      "height": 26,
+                      "cornerRadius": 13,
+                      "background": "@token.accent",
+                      "foreground": "#ffffff"
+                    },
+                    "showWhen": {
+                      "field": "t5",
+                      "equals": "yes"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "d6",
+                    "alignment": "center",
+                    "style": {
+                      "width": 36,
+                      "height": 26,
+                      "cornerRadius": 13
+                    },
+                    "hideWhen": {
+                      "field": "t6",
+                      "equals": "yes"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "d6",
+                    "alignment": "center",
+                    "style": {
+                      "width": 36,
+                      "height": 26,
+                      "cornerRadius": 13,
+                      "background": "@token.accent",
+                      "foreground": "#ffffff"
+                    },
+                    "showWhen": {
+                      "field": "t6",
+                      "equals": "yes"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "divider"
+            },
+            {
+              "type": "field",
+              "field": "events.date",
+              "hideWhenEmpty": "events.date",
+              "role": "heading"
+            },
+            {
+              "type": "list",
+              "source": "events.today",
+              "row": {
+                "type": "column",
+                "children": [
+                  {
+                    "type": "row",
+                    "openField": "link",
+                    "style": {},
+                    "children": [
+                      {
+                        "type": "field",
+                        "field": "start",
+                        "style": {
+                          "width": 52,
+                          "foreground": "@token.textMuted"
+                        }
+                      },
+                      {
+                        "type": "field",
+                        "field": "title"
+                      },
+                      {
+                        "type": "symbol",
+                        "name": "video",
+                        "hideWhenEmpty": "link",
+                        "style": {
+                          "width": 18
+                        }
+                      }
+                    ],
+                    "hideWhen": {
+                      "field": "phase",
+                      "equals": "past"
+                    }
+                  },
+                  {
+                    "type": "row",
+                    "openField": "link",
+                    "style": {
+                      "opacity": 0.45
+                    },
+                    "children": [
+                      {
+                        "type": "field",
+                        "field": "start",
+                        "style": {
+                          "width": 52,
+                          "foreground": "@token.textMuted"
+                        }
+                      },
+                      {
+                        "type": "field",
+                        "field": "title"
+                      },
+                      {
+                        "type": "symbol",
+                        "name": "video",
+                        "hideWhenEmpty": "link",
+                        "style": {
+                          "width": 18
+                        }
+                      }
+                    ],
+                    "showWhen": {
+                      "field": "phase",
+                      "equals": "past"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "text",
+              "text": "Nothing else on today",
+              "showWhen": {
+                "field": "events.phase",
+                "equals": "none"
+              },
+              "style": {
+                "foreground": "@token.textMuted"
+              }
+            },
+            {
+              "type": "text",
+              "text": "StableBar needs Calendars access",
+              "hideWhen": {
+                "field": "events.access",
+                "equals": "granted"
+              },
+              "style": {
+                "foreground": "@token.textMuted"
+              }
+            },
+            {
+              "type": "button",
+              "title": "Open Calendars access",
+              "onClick": "open 'x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars'",
+              "hideWhen": {
+                "field": "events.access",
+                "equals": "granted"
+              }
+            },
+            {
+              "type": "button",
+              "title": "Open Calendar",
+              "onClick": "open -b com.apple.iCal",
+              "showWhen": {
+                "field": "events.access",
+                "equals": "granted"
+              }
+            }
+          ]
+        },
+        "dismissOnAction": false,
+        "onOpen": "~/.config/stablebar/widgets/month --reset && \"$STABLEBAR\" --refresh clock"
+      }
+    },
+    {
+      "id": "menu-bar-items",
+      "position": "right",
+      "type": "menuBarItems"
+    },
+    {
+      "id": "quick-toggles",
+      "position": "right",
+      "type": "quickToggles",
+      "layout": {
+        "type": "symbol",
+        "name": "slider.horizontal.3"
+      }
+    },
+    {
+      "id": "agents",
+      "type": "agents",
+      "position": "right",
+      "priority": 5
+    },
+    {
+      "id": "never-sleep",
+      "type": "script",
+      "position": "right",
+      "interval": 30,
+      "command": "\"$STABLEBAR\" --reflex | jq -c '(.reflexes[] | select(.id == \"awake\") | .running) as $on | {text: \"\", icon: (if $on then \"cup.and.saucer.fill\" else \"cup.and.saucer\" end), tooltip: (if $on then \"Never sleep is on\" else \"Never sleep is off\" end)}'",
+      "onClick": "\"$STABLEBAR\" --reflex awake --toggle"
+    },
+    {
+      "id": "camera-mirror",
+      "type": "contextualHUD",
+      "position": "right"
+    }
+  ],
+  "workspaceSource": "spaces",
+  "packages": [
+    {
+      "enabled": true,
+      "id": "dev-servers",
+      "settings": {
+        "ports": "3000-9999"
+      },
+      "version": "1.1.0"
+    }
+  ],
+  "widgetOrder": [
+    "apple",
+    "app-menu",
+    "dev-servers",
+    "agents",
+    "system-monitor",
+    "battery",
+    "never-sleep",
+    "camera-mirror",
+    "clock",
+    "menu-bar-items",
+    "quick-toggles"
+  ],
+  "widgetOverrides": {
+    "dev-servers": {
+      "position": "right"
+    }
+  },
+  "defaults": {
+    "appIcons": "color"
+  },
+  "providers": {
+    "time": {
+      "type": "command",
+      "command": "date +%H:%M",
+      "interval": 5
+    },
+    "events": {
+      "type": "calendar",
+      "todayOnly": true
+    },
+    "clock-events": {
+      "type": "merge",
+      "providers": [
+        "time",
+        "events",
+        "month"
+      ]
+    },
+    "month": {
+      "type": "command",
+      "command": "~/.config/stablebar/widgets/month",
+      "interval": 60
+    }
+  },
+  "agents": {
+    "showSource": true,
+    "groupByProject": true
+  },
+  "autopilot": {
+    "reflexes": [
+      {
+        "id": "recording",
+        "name": "Recording",
+        "when": {
+          "frontApp": [
+            "com.obsproject.obs-studio",
+            "net.telestream.screenflow*"
+          ]
+        },
+        "actions": {
+          "hideDesktopIcons": true,
+          "keepAwake": true,
+          "hideWidgets": [
+            "dev-servers"
+          ]
+        }
+      },
+      {
+        "id": "awake",
+        "name": "Never sleep",
+        "when": {
+          "manual": true
+        },
+        "actions": {
+          "keepAwake": true
+        }
+      }
+    ]
+  },
+  "contextualHUD": {
+    "presets": [],
+    "settle": 0,
+    "rules": [
+      {
+        "id": "mirror",
+        "title": "Camera Mirror",
+        "apps": [
+          "*"
+        ],
+        "items": [
+          "cameraMirror"
+        ]
+      }
+    ]
+  }
+}
