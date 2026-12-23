@@ -17,7 +17,7 @@
       "type": "appleMenu"
     },
     {
-      "expandOnHover": true,
+      "expandOnHover": false,
       "id": "app-menu",
       "position": "left",
       "type": "appMenu"
@@ -683,7 +683,8 @@
     {
       "id": "widget-b854f62e",
       "position": "right",
-      "type": "activeApp"
+      "type": "activeApp",
+      "enabled": false
     }
   ],
   "workspaceSource": "spaces",
