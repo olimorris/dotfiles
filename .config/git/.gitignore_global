@@ -28,3 +28,6 @@ CLAUDE.local.md
 # Project skills, restored per checkout from skills-lock.json by claude-setup
 .agents/skills/
 .claude/skills/
+
+# Orbit
+.orbit/
