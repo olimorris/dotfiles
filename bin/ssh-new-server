@@ -1,0 +1,250 @@
+#!/usr/bin/env bash
+# Works with the bash 3.2 that ships with macOS.
+set -euo pipefail
+
+_print_help() {
+	cat <<EOF
+Usage: ssh-new-server <alias>                    make the key, copy the public half
+       ssh-new-server <alias> <ip> [options]     connect the server and set it up
+       ssh-new-server --remove <alias>           forget the server on this Mac
+
+Run it with just an alias first, and paste the key into the provider's order or
+reinstall page. Once the server is running, run it again with the IP address. That:
+
+  - keeps the private key in 1Password, never on disk
+  - adds the server to ~/.ssh/config, replacing any old entry for the alias
+  - forgets the old host key, so reinstalling a server doesn't cause warnings
+  - puts your key on the server if the provider didn't (asks for its password once)
+  - runs ~/Code/sh/setup-server on it, then checks you can log in
+
+It's safe to run again at any point, including after reinstalling the server.
+
+Options
+  --login <name>  the user the provider gives you, often root, ubuntu, debian or
+                  administrator. Asks if you leave it out
+  --user <name>   the user to make, and who "ssh <alias>" logs in as (default: dev)
+  --no-setup      connect the server, but don't run setup-server
+  --remove        delete the alias's ~/.ssh/config entry, public key file and known
+                  host. The 1Password key and the server itself are left alone
+  -h, --help      show this help
+
+Examples
+  ssh-new-server devbox
+  ssh-new-server devbox 203.0.113.10 --login root
+EOF
+}
+
+_die() {
+	echo "$1" >&2
+	exit 1
+}
+
+_step() { echo "~> $1"; }
+
+alias=""
+address=""
+user="dev"
+login=""
+remove=""
+setup=1
+while [ $# -gt 0 ]; do
+	case "$1" in
+	--user)
+		user="${2:?--user needs a name}"
+		shift
+		;;
+	--login)
+		login="${2:?--login needs a name}"
+		shift
+		;;
+	--no-setup) setup="" ;;
+	--remove) remove=1 ;;
+	-h | --help)
+		_print_help
+		exit 0
+		;;
+	-*) _die "Unknown option: $1" ;;
+	*)
+		if [ -z "$alias" ]; then
+			alias="$1"
+		elif [ -z "$address" ]; then
+			address="$1"
+		else
+			_die "Unexpected argument: $1"
+		fi
+		;;
+	esac
+	shift
+done
+
+if [ -z "$alias" ]; then
+	_print_help >&2
+	exit 1
+fi
+
+# These end up in a file name, in ~/.ssh/config and in commands, so keep them plain
+name_pattern='^[a-z_][a-z0-9_-]*$'
+[[ "$alias" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || _die "Alias can only use letters, numbers, dots, dashes and underscores"
+[[ "$user" =~ $name_pattern ]] || _die "Not a valid username: $user"
+[[ -z "$login" || "$login" =~ $name_pattern ]] || _die "Not a valid username: $login"
+[[ -z "$address" || "$address" =~ ^[A-Za-z0-9][A-Za-z0-9.:-]*$ ]] || _die "Not a valid address: $address"
+
+title="SSH - $alias"
+ssh_dir="$HOME/.ssh"
+config="$ssh_dir/config"
+known_hosts="$ssh_dir/known_hosts"
+public_key_file="$ssh_dir/$alias.pub"
+setup_script="$HOME/Code/sh/setup-server"
+agent_sock="Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+
+_forget_host() {
+	[ -f "$known_hosts" ] || return 0
+	ssh-keygen -R "$1" -f "$known_hosts" >/dev/null 2>&1 || true
+}
+
+# Drops the "Host <alias>" block and its known host. Fails if there isn't one
+_drop_entry() {
+	local in_block block host
+	in_block='tolower($1) == "host" || tolower($1) == "match" { inside = (tolower($1) == "host" && NF == 2 && $2 == want) }'
+	[ -f "$config" ] || return 1
+	block=$(awk -v want="$alias" "$in_block inside" "$config")
+	[ -n "$block" ] || return 1
+
+	cp -p "$config" "$config.bak" || _die "Couldn't back up $config, so nothing was changed"
+	# Write back through the file, so a symlinked config stays a symlink
+	awk -v want="$alias" "$in_block !inside" "$config.bak" >"$config"
+	host=$(awk 'tolower($1) == "hostname" { print $2; exit }' <<<"$block")
+	[ -z "$host" ] || _forget_host "$host"
+}
+
+if [ -n "$remove" ]; then
+	[ -z "$address" ] || _die "--remove only takes an alias"
+	_drop_entry || _die "No entry for just $alias in $config"
+	_step "Removed $alias from $config (the old version is in config.bak)"
+	if [ -f "$public_key_file" ]; then
+		rm "$public_key_file"
+		_step "Removed $public_key_file"
+	fi
+	echo
+	echo "Still in 1Password: \"$title\". Running ssh-new-server $alias again will reuse it"
+	exit 0
+fi
+
+# Check everything up front, so it can't stop halfway for something avoidable
+for cmd in op jq pbcopy; do
+	command -v "$cmd" >/dev/null || _die "$cmd isn't installed"
+done
+[ -S "$HOME/$agent_sock" ] || _die "1Password's SSH agent is off. Turn it on in 1Password > Settings > Developer"
+if [ -n "$address" ] && [ -n "$setup" ]; then
+	[ -f "$setup_script" ] || _die "$setup_script is missing. Add it, or use --no-setup"
+fi
+if [ -n "$address" ] && [ -z "$login" ]; then
+	read -r -p "Which user did the provider give you? (often root, ubuntu, debian or administrator) " login
+	[[ "$login" =~ $name_pattern ]] || _die "Not a valid username: $login"
+fi
+
+mkdir -p "$ssh_dir"
+chmod 700 "$ssh_dir"
+
+# Listing first means a locked or signed-out 1Password stops here, rather than looking like a missing key
+items=$(op item list --categories "SSH Key" --format json)
+count=$(jq --arg title "$title" '[.[]? | select(.title == $title)] | length' <<<"${items:-[]}")
+
+case "${count:-0}" in
+0)
+	op item create --category ssh --title "$title" >/dev/null
+	_step "Made \"$title\" in 1Password"
+	;;
+1) _step "Using \"$title\" from 1Password" ;;
+*) _die "1Password has $count items called \"$title\". Archive the extras first" ;;
+esac
+
+public_key=$(op item get "$title" --format json |
+	jq -r '[.fields[]? | select(.id == "public_key" or .label == "public key") | .value][0] // empty')
+[[ "$public_key" == ssh-* ]] || _die "Couldn't read the public key from \"$title\""
+
+# ssh needs the public half on disk to know which 1Password key to ask for. It isn't secret.
+# A private key beside it means the pair came from somewhere else, so leave that alone
+[ ! -e "$ssh_dir/$alias" ] || _die "$ssh_dir/$alias is a key from somewhere else. Move it or pick another alias"
+echo "$public_key" >"$public_key_file"
+chmod 644 "$public_key_file"
+
+if [ -z "$address" ]; then
+	printf '%s' "$public_key" | pbcopy
+	_step "Copied the public key to the clipboard"
+	echo
+	echo "Paste it into the provider's order or reinstall page. When the server is running:"
+	echo "  ssh-new-server $alias <ip>"
+	exit 0
+fi
+
+touch "$config"
+chmod 600 "$config"
+if _drop_entry; then _step "Replacing the old entry for $alias"; fi
+if awk -v want="$alias" 'tolower($1) == "host" { for (i = 2; i <= NF; i++) if ($i == want) found = 1 } END { exit !found }' "$config"; then
+	_die "$alias shares a Host line with other names in $config. Take it out of there first"
+fi
+
+cat >>"$config" <<EOF
+
+Host $alias
+  HostName $address
+  User $user
+  IdentityFile ~/.ssh/$alias.pub
+  IdentitiesOnly yes
+  IdentityAgent "~/$agent_sock"
+EOF
+_step "Added $alias to $config"
+
+# An earlier Host * block wins over this one, so check what ssh will really use
+resolved=$(ssh -F "$config" -G "$alias" 2>/dev/null | awk '$1 == "hostname" { h = $2 } $1 == "user" { u = $2 } END { print u "@" h }')
+[ "$resolved" = "$user@$address" ] || _die "ssh $alias goes to $resolved. An earlier entry in $config is overriding it"
+
+_step "Waiting for the server to answer (up to 10 minutes)"
+host_key=""
+for _ in $(seq 1 60); do
+	host_key=$(ssh-keyscan -T 5 -t ed25519 "$address" 2>/dev/null | grep -v '^#' || true)
+	[ -z "$host_key" ] || break
+	sleep 5
+done
+[ -n "$host_key" ] || _die "No answer from $address. Check the IP, that the server is running and that its firewall allows port 22"
+
+echo
+echo "The server's fingerprint is:"
+echo "  $(ssh-keygen -lf - <<<"$host_key" | awk '{print $2}')"
+echo "To check it, run this in the provider's web console:"
+echo "  ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub"
+echo "If it's being reinstalled, wait until that has finished before you say yes."
+read -r -p "Trust this server? [y/N] " answer
+[[ "$answer" == [yY]* ]] || _die "Stopped. Run the same command again when you're ready"
+_forget_host "$address"
+echo "$host_key" >>"$known_hosts"
+
+_key_works() { ssh -o BatchMode=yes -o ConnectTimeout=15 "$1@$alias" true 2>/dev/null </dev/null; }
+
+_step "Trying your key as $login (approve it in 1Password)"
+if ! _key_works "$login"; then
+	_step "The server doesn't have your key yet. Enter the password you set for $login"
+	ssh -o PubkeyAuthentication=no "$login@$alias" \
+		'umask 077; mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys' <<<"$public_key" ||
+		_die "Couldn't log in as $login. Check the username and password, then run the same command again"
+	_key_works "$login" || _die "The key is on the server but still doesn't work. Check that 1Password is unlocked and that you approved it, then run the same command again"
+fi
+_step "Your key works"
+
+if [ -z "$setup" ]; then
+	echo
+	echo "Connected. Log in with: ssh $login@$alias"
+	exit 0
+fi
+
+scp -q "$setup_script" "$login@$alias:setup-server"
+as_root="sudo "
+[ "$login" != root ] || as_root=""
+_step "Setting up the server. It may ask for $login's password, then a new one for $user"
+ssh -t "$login@$alias" "${as_root}bash setup-server --user $user" ||
+	_die "Setup stopped early. The error is above. Once it's fixed, run the same command again"
+
+_key_works "$user" || _die "Setup finished, but logging in as $user failed. You can still get in with: ssh $login@$alias"
+echo
+echo "All done. Log in with: ssh $alias"
